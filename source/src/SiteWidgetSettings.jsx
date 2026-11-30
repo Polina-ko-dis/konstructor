@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Badge,Button,DialogWindow,Field,Icon,InfoAlert,Label,ModalWindow,Radio,Row,Text,Tile} from '@reactor/reactor';
+import {Badge,Button,DialogWindow,Icon,InfoAlert,Label,ModalWindow,Radio,Row,Text,Tile} from '@reactor/reactor';
 import SidebarWindow from './GuardedSidebar';
 import IconPickerSidebar from './IconPickerSidebar';
 import {widgetPictures,widgetIconDirectory,defaultWidgetIcon} from './widgetIcons';
@@ -11,7 +11,6 @@ const positionOptions=[
  {id:'bottom-right',text:'Справа внизу'}
 ];
 const sizes=[{id:'S'},{id:'M'},{id:'L'}];
-const MAX_WIDGET_TEXT_LENGTH=45;
 const displayDialogSize=()=>({minWidth:600,maxWidth:600});
 const chatSettingsUrl='https://www.qatl.ru/app/AiChatExtranet/#/opportunity/AiChatManagement/';
 
@@ -28,7 +27,6 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
  const [enabled,setEnabled]=useState(false);
  const [settings,setSettings]=useState({position:'bottom-right',icon:defaultWidgetIcon,size:'M',text:'Услуги для вашего проживания'});
  const [draft,setDraft]=useState(settings);
- const textLengthError=Array.from(draft.text).length>MAX_WIDGET_TEXT_LENGTH?`Введите не более ${MAX_WIDGET_TEXT_LENGTH} символов`:'';
  const [hasSaved,setHasSaved]=useState(false);
  const canPreview=hasSaved&&draft.icon===settings.icon&&draft.size===settings.size&&draft.position===settings.position&&draft.text===settings.text;
  const previewDisabledHint='Сохраните изменения перед просмотром';
@@ -40,8 +38,7 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
  const visible=useRef(false);
  const changeOpen=value=>{visible.current=value;if(value)setDraft(settings);else{setPicker(false);setDisplayConfirmation(null);returnToControl.current=null}setOpen(value);if(!value)requestAnimationFrame(()=>{if(!visible.current)trigger.current?.focus()})};
  const previewLink={href:singleWidget?'https://polina-ko-dis.github.io/widget-test/d-solo/':'https://polina-ko-dis.github.io/widget-test/c/',target:'_blank',rel:'noopener noreferrer'};
- const saveSettings=()=>{if(textLengthError)return;setSettings({...draft});setHasSaved(true);onSaved()};
- const labelTextInput=node=>{if(!node)return;node.setAttribute('aria-label','Текст виджета');node.setAttribute('aria-invalid',String(Boolean(textLengthError)));if(textLengthError)node.setAttribute('aria-describedby','widget-text-error');else node.removeAttribute('aria-describedby')};
+ const saveSettings=()=>{setSettings({...draft});setHasSaved(true);onSaved()};
  const changeEnabled=value=>{returnToControl.current=activationTrigger.current;setDisplayConfirmation(value?'activate':'deactivate')};
  const closeDisplayConfirmation=()=>setDisplayConfirmation(null);
  const appearanceText='Цвет виджета будет соответствовать цвету кнопок с вашего Модуля бронирования Travelline. Отображение виджета на сайте можно проверить после сохранения настроек.';
@@ -114,13 +111,6 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
    <section className="widget-position-section" aria-labelledby="widget-appearance-heading">
     <div id="widget-appearance-heading"><Text text="Внешний вид" typography="subtitle"/></div>
     <div className="form-row">
-     <Label text="Текст виджета"/>
-     <div className="name-field">
-      <Field size="stretch" state={textLengthError?'danger':undefined} refs={{input:labelTextInput}} value={draft.text} onChange={text=>setDraft(value=>({...value,text}))}/>
-      {textLengthError&&<div id="widget-text-error" role="alert"><Text text={textLengthError} typography="caption" color="danger"/></div>}
-     </div>
-    </div>
-    <div className="form-row">
      <Label text="Иконка"/>
      <div className="illustration-field">
       {draft.icon&&<img className="chosen-picture" src={import.meta.env.BASE_URL+widgetIconDirectory+'/'+draft.icon+'.svg'} alt={widgetPictures.find(([id])=>id===draft.icon)?.[1]}/>}
@@ -137,20 +127,19 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
    <section className="widget-position-section" aria-labelledby="widget-position-heading">
     <div id="widget-position-heading"><Text text="Расположение на экране" typography="subtitle"/></div>
     {!singleWidget&&<div id="widget-chat-position-note"><InfoAlert text={`<strong>Виджет отображается вместе с ИИ-помощником</strong><br/>Настроить общее положение на сайте можно <a href="${chatSettingsUrl}" target="_blank" rel="noopener noreferrer"><u>в разделе Помощник</u></a>`}/></div>}
-    <div className={'widget-position-grid'+(singleWidget?'':' widget-position-grid-group')} role="radiogroup" aria-labelledby="widget-position-heading" aria-describedby={singleWidget?undefined:'widget-chat-position-note'} onKeyDown={singleWidget?navigatePositions:undefined}>
-     {positions.map(position=><div className={'widget-position-option'+(singleWidget?' widget-position-option-selectable':'')} key={position.id} onClick={singleWidget?event=>{selectPosition(position.id);event.currentTarget.querySelector('[role="radio"]')?.focus()}:undefined}>
+    {singleWidget&&<div className="widget-position-grid" role="radiogroup" aria-labelledby="widget-position-heading" onKeyDown={navigatePositions}>
+     {positions.map(position=><div className="widget-position-option widget-position-option-selectable" key={position.id} onClick={event=>{selectPosition(position.id);event.currentTarget.querySelector('[role="radio"]')?.focus()}}>
       <Row noGrow alignItems="center" gap={8}>
-       <Radio disabled={!singleWidget} label={singleWidget?position.text:undefined} aria-label={position.text} role="radio" aria-checked={draft.position===position.id} tabIndex={singleWidget&&draft.position===position.id?0:-1} value={draft.position===position.id} onChange={()=>selectPosition(position.id)}/>
-       {!singleWidget&&<Text text={position.text}/>}
+       <Radio label={position.text} aria-label={position.text} role="radio" aria-checked={draft.position===position.id} tabIndex={draft.position===position.id?0:-1} value={draft.position===position.id} onChange={()=>selectPosition(position.id)}/>
       </Row>
-      <div className={'widget-position-preview widget-position-'+position.id+(singleWidget?'':' widget-position-preview-static')} aria-hidden="true">
+      <div className={'widget-position-preview widget-position-'+position.id} aria-hidden="true">
        <span className="widget-position-site-header"/>
        <span className="widget-position-site-banner"/>
        <span className="widget-position-site-cards"><span/><span/><span/></span>
        <span className="widget-position-marker"/>
       </div>
      </div>)}
-    </div>
+    </div>}
    </section>
   </div>
   {picker&&<IconPickerSidebar tag="widget-icon-picker" cancelText="Отменить" width={600} infoText={appearanceText} imageDirectory={widgetIconDirectory} pictures={widgetPictures} value={draft.icon} onApply={icon=>{setDraft(value=>({...value,icon}));setPicker(false)}} onClose={()=>setPicker(false)}/>}

@@ -100,8 +100,6 @@ html,body,#root{min-height:100%;margin:0}html,body{overflow-y:auto}#root{overflo
 .widget-position-site-banner{left:10px;right:10px;top:25.2101%;height:50.4202%;border-radius:3px}
 .widget-position-site-cards{position:absolute;left:10px;right:10px;top:85.7143%;height:15.9664%;display:flex;gap:10px}
 .widget-position-site-cards>span{position:relative;flex:1;border-radius:2px}
-.widget-position-preview-static{cursor:default}
-.widget-position-grid-group .widget-position-preview{margin-left:0}
 .widget-position-marker{position:absolute;z-index:1;width:18px;height:18px;border-radius:50%;background:rgb(var(--REACTOR-color-neutral));bottom:8px}
 .widget-position-bottom-right .widget-position-marker,.widget-position-middle-right .widget-position-marker{right:8px}
 .widget-position-bottom-left .widget-position-marker,.widget-position-middle-left .widget-position-marker{left:8px}
