@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Badge,Button,DialogWindow,Field,InfoAlert,Label,Radio,Row,Text,Tile} from '@reactor/reactor';
+import {Badge,Button,DialogWindow,Field,Icon,InfoAlert,Label,ModalWindow,Radio,Row,Text,Tile} from '@reactor/reactor';
 import SidebarWindow from './GuardedSidebar';
 import IconPickerSidebar from './IconPickerSidebar';
 import {widgetPictures,widgetIconDirectory,defaultWidgetIcon} from './widgetIcons';
@@ -23,7 +23,8 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
  const [displayConfirmation,setDisplayConfirmation]=useState(null);
  const displayConfirmOpen=displayConfirmation!==null;
  const deactivating=displayConfirmation==='deactivate';
- const confirmationHeader=deactivating?'Деактивация виджета':'Активация виджета';
+ const confirmationHeader=deactivating?'Деактивация виджета':'Включить виджет на сайте?';
+ const ConfirmationWindow=deactivating?DialogWindow:ModalWindow;
  const [enabled,setEnabled]=useState(false);
  const [settings,setSettings]=useState({position:'bottom-right',icon:defaultWidgetIcon,size:'M',text:'Услуги для вашего проживания'});
  const [draft,setDraft]=useState(settings);
@@ -64,7 +65,7 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
    card=displayConfirmOpen?document.querySelector('.widget-display-confirmation-actions')?.closest('[class*="_popup_"]'):picker?document.querySelector('[tag="widget-icon-picker"]'):body.current?.closest('[tag="site-widget-settings"]');
    if(!card)return;
    if(displayConfirmOpen)card.setAttribute('tag',deactivating?'widget-deactivation-confirmation':'widget-activation-confirmation');
-   card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label',displayConfirmOpen?confirmationHeader:picker?'Выберите иконку':'Настройка виджета');
+   card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label',displayConfirmOpen?confirmationHeader:picker?'Выберите иконку':'Настройка виджета услуг');
    const initialFocus=displayConfirmOpen?card.querySelector('.widget-display-confirmation-actions [tabindex="0"]'):picker?(card.querySelector('[role="radio"][aria-checked="true"]')||card.querySelector('[role="radio"]')):returnToControl.current||iconTrigger.current;
    initialFocus?.focus();
    if(!displayConfirmOpen)returnToControl.current=null;
@@ -90,28 +91,28 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
   selectSize(sizes[index].id);
   event.currentTarget.querySelectorAll('[role="radio"]')[index]?.focus();
  };
- return <div className="widget-display-card" role="group" aria-label="Виджет витрины на сайте">
+ return <div className="widget-display-card" role="group" aria-label="Виджет витрины услуг">
   <Tile>
    <div className="widget-display-actions">
     <div className="widget-display-summary">
-     <div role="status"><Badge filled color={enabled?'success':'neutral'} text={enabled?'Активирован':'Не активирован'}/></div>
-     <Text text="Виджет витрины на сайте"/>
+     <div role="status"><Badge filled color={enabled?'success':'neutral'} text={enabled?'ВКЛЮЧЁН':'ОТКЛЮЧЁН'}/></div>
+     <Text text="Виджет витрины услуг"/>
     </div>
     <div className="widget-display-controls">
-     <Button ref={activationTrigger} text={enabled?'Деактивировать':'Активировать'} onClick={()=>changeEnabled(!enabled)}/>
+     <Button ref={activationTrigger} text={enabled?'Отключить':'Включить'} onClick={()=>changeEnabled(!enabled)}/>
      <Button icon="eye" aria-label="Посмотреть виджет на сайте" hint="Посмотреть виджет на сайте" link={previewLink}/>
      <Button ref={trigger} icon="settings" role="button" aria-label="Настройки виджета" hint="Настройки виджета" onClick={()=>changeOpen(true)}/>
     </div>
    </div>
   </Tile>
-  <SidebarWindow tag="site-widget-settings" header="Настройка виджета" width={600} shifted={picker} state={[open,changeOpen]} trigger={<span/>} footer={({close})=><div className="widget-settings-footer">
+  <SidebarWindow tag="site-widget-settings" header="Настройка виджета услуг" width={600} shifted={picker} state={[open,changeOpen]} trigger={<span/>} footer={({close})=><div className="widget-settings-footer">
   <Button type="primary" text={enabled?'Сохранить и опубликовать':'Сохранить'} onClick={saveSettings}/>
-  <Button text="Посмотреть на сайте" disabled={!canPreview} disabledHint={previewDisabledHint} link={canPreview?previewLink:undefined}/>
-  <Button text="Отмена" onClick={close}/>
+  <Button text="Предпросмотр" disabled={!canPreview} disabledHint={previewDisabledHint} link={canPreview?previewLink:undefined}/>
+  <Button text="Отменить" onClick={close}/>
  </div>}>
   <div className="widget-settings-body" ref={body}>
    <section className="widget-position-section" aria-labelledby="widget-appearance-heading">
-    <div id="widget-appearance-heading"><Text text="Вид виджета" typography="subtitle"/></div>
+    <div id="widget-appearance-heading"><Text text="Внешний вид" typography="subtitle"/></div>
     <div className="form-row">
      <Label text="Текст виджета"/>
      <div className="name-field">
@@ -135,7 +136,7 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
    </section>
    <section className="widget-position-section" aria-labelledby="widget-position-heading">
     <div id="widget-position-heading"><Text text="Расположение на экране" typography="subtitle"/></div>
-    {!singleWidget&&<div id="widget-chat-position-note"><InfoAlert text={`Виджет витрины размещается вместе с виджетом ИИ-помощника. Настроить общее положение на сайте можно <a href="${chatSettingsUrl}" target="_blank" rel="noopener noreferrer"><u>в разделе Помощник</u></a>`}/></div>}
+    {!singleWidget&&<div id="widget-chat-position-note"><InfoAlert text={`<strong>Виджет отображается вместе с ИИ-помощником</strong><br/>Настроить общее положение на сайте можно <a href="${chatSettingsUrl}" target="_blank" rel="noopener noreferrer"><u>в разделе Помощник</u></a>`}/></div>}
     <div className={'widget-position-grid'+(singleWidget?'':' widget-position-grid-group')} role="radiogroup" aria-labelledby="widget-position-heading" aria-describedby={singleWidget?undefined:'widget-chat-position-note'} onKeyDown={singleWidget?navigatePositions:undefined}>
      {positions.map(position=><div className={'widget-position-option'+(singleWidget?' widget-position-option-selectable':'')} key={position.id} onClick={singleWidget?event=>{selectPosition(position.id);event.currentTarget.querySelector('[role="radio"]')?.focus()}:undefined}>
       <Row noGrow alignItems="center" gap={8}>
@@ -152,12 +153,14 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
     </div>
    </section>
   </div>
-  {picker&&<IconPickerSidebar tag="widget-icon-picker" width={600} infoText={appearanceText} imageDirectory={widgetIconDirectory} pictures={widgetPictures} value={draft.icon} onApply={icon=>{setDraft(value=>({...value,icon}));setPicker(false)}} onClose={()=>setPicker(false)}/>}
+  {picker&&<IconPickerSidebar tag="widget-icon-picker" cancelText="Отменить" width={600} infoText={appearanceText} imageDirectory={widgetIconDirectory} pictures={widgetPictures} value={draft.icon} onApply={icon=>{setDraft(value=>({...value,icon}));setPicker(false)}} onClose={()=>setPicker(false)}/>}
   </SidebarWindow>
-  <DialogWindow type={deactivating?'warning':'info'} tag={deactivating?'widget-deactivation-confirmation':'widget-activation-confirmation'} header={confirmationHeader} title={deactivating?'Деактивировать виджет?':'Активировать виджет?'} size={displayDialogSize} trigger={<span/>} state={[displayConfirmOpen,value=>{if(!value)closeDisplayConfirmation()}]} footer={<div className="unsaved-actions widget-display-confirmation-actions">
-   <Button type="primary" text={deactivating?'Деактивировать':'Активировать и опубликовать'} onClick={()=>{setEnabled(!deactivating);onSaved();closeDisplayConfirmation()}}/>
-   {!deactivating&&<Button text="Проверить" onClick={()=>{window.open(previewLink.href,'_blank','noopener,noreferrer');closeDisplayConfirmation()}}/>}
-   <Button text="Закрыть" onClick={closeDisplayConfirmation}/>
-  </div>}><Text text={deactivating?'После деактивации виджет витрины пропадёт с сайта.':'Активируйте виджет, чтобы гости могли открывать витрину с вашего сайта. Перед активацией рекомендуем проверить, как виджет отображается на сайте, и убедиться, что другие виджеты его не перекрывают.'}/></DialogWindow>
+  <ConfirmationWindow {...(deactivating?{type:'warning',title:'Отключить виджет?'}:{})} tag={deactivating?'widget-deactivation-confirmation':'widget-activation-confirmation'} header={confirmationHeader} size={displayDialogSize} trigger={<span/>} state={[displayConfirmOpen,value=>{if(!value)closeDisplayConfirmation()}]} footer={<div className="unsaved-actions widget-display-confirmation-actions">
+   <Button type="primary" text={deactivating?'Отключить':'Включить'} onClick={()=>{setEnabled(!deactivating);onSaved();closeDisplayConfirmation()}}/>
+   {!deactivating&&<Button text="Предпросмотр" onClick={()=>{window.open(previewLink.href,'_blank','noopener,noreferrer');closeDisplayConfirmation()}}/>}
+   <Button text={deactivating?'Закрыть':'Отменить'} onClick={closeDisplayConfirmation}/>
+  </div>}>
+   {deactivating?<Text text="После деактивации виджет витрины пропадёт с сайта."/>:<Row gap={24}><Icon color="info" name="info" size="lg"/><Text text="Он станет доступен гостям. Проверьте в предпросмотре, не перекрывает ли виджет другие кнопки и чаты на сайте"/></Row>}
+  </ConfirmationWindow>
  </div>;
 }
