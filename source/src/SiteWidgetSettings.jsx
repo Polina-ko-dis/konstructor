@@ -12,6 +12,7 @@ const positionOptions=[
 ];
 const sizes=[{id:'S'},{id:'M'},{id:'L'}];
 const displayDialogSize=()=>({minWidth:600,maxWidth:600});
+const unsavedHeader='Изменения не сохранены!';
 const chatSettingsUrl='https://www.qatl.ru/app/AiChatExtranet/#/opportunity/AiChatManagement/';
 
 export default function SiteWidgetSettings({onSaved,variant='single'}){
@@ -19,6 +20,7 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
  const positions=positionOptions;
  const [open,setOpen]=useState(false);
  const [picker,setPicker]=useState(false);
+ const [unsavedConfirmation,setUnsavedConfirmation]=useState(false);
  const [displayConfirmation,setDisplayConfirmation]=useState(null);
  const displayConfirmOpen=displayConfirmation!==null;
  const deactivating=displayConfirmation==='deactivate';
@@ -31,7 +33,8 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
  const [settings,setSettings]=useState({position:'bottom-right',icon:defaultWidgetIcon,size:'M',text:'Услуги для вашего проживания'});
  const [draft,setDraft]=useState(settings);
  const [hasSaved,setHasSaved]=useState(false);
- const canPreview=hasSaved&&draft.icon===settings.icon&&draft.size===settings.size&&draft.position===settings.position&&draft.text===settings.text;
+ const dirty=draft.icon!==settings.icon||draft.size!==settings.size||draft.position!==settings.position||draft.text!==settings.text;
+ const canPreview=hasSaved&&!dirty;
  const previewDisabledHint='Сохраните изменения перед просмотром';
  const trigger=useRef(null);
  const activationTrigger=useRef(null);
@@ -39,7 +42,12 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
  const returnToControl=useRef(null);
  const body=useRef(null);
  const visible=useRef(false);
- const changeOpen=value=>{visible.current=value;if(value)setDraft(settings);else{setPicker(false);setDisplayConfirmation(null);returnToControl.current=null}setOpen(value);if(!value)requestAnimationFrame(()=>{if(!visible.current)trigger.current?.focus()})};
+ const changeOpen=value=>{visible.current=value;if(value)setDraft(settings);else{setPicker(false);setDisplayConfirmation(null);setUnsavedConfirmation(false);returnToControl.current=null}setOpen(value);if(!value)requestAnimationFrame(()=>{if(!visible.current)trigger.current?.focus()})};
+ const requestClose=()=>{
+  if(!dirty){changeOpen(false);return}
+  returnToControl.current=document.activeElement;
+  setUnsavedConfirmation(true);
+ };
  const previewLink={href:singleWidget?'https://polina-ko-dis.github.io/widget-test/d-solo/':'https://polina-ko-dis.github.io/widget-test/c/',target:'_blank',rel:'noopener noreferrer'};
  const saveSettings=()=>{setSettings({...draft});setHasSaved(true);onSaved()};
  const changeEnabled=value=>{if(activating)return;returnToControl.current=activationTrigger.current;setDisplayConfirmation(value?'activate':'deactivate')};
@@ -59,7 +67,9 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
  const appearanceText='Цвет виджета будет соответствовать цвету кнопок с вашего Модуля бронирования Travelline. Отображение виджета на сайте можно проверить после сохранения настроек.';
  // The installed Reactor sidebar does not move or contain focus itself.
  useEffect(()=>{
-  if(!open&&!displayConfirmOpen){
+  const confirmationOpen=unsavedConfirmation||displayConfirmOpen;
+  const confirmationActions=unsavedConfirmation?'.widget-unsaved-actions':'.widget-display-confirmation-actions';
+  if(!open&&!confirmationOpen){
    const frame=requestAnimationFrame(()=>{returnToControl.current?.focus();returnToControl.current=null});
    return()=>cancelAnimationFrame(frame);
   }
@@ -72,19 +82,19 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus()}
   };
   const frame=requestAnimationFrame(()=>{
-   if(!visible.current&&!displayConfirmOpen)return;
+   if(!visible.current&&!confirmationOpen)return;
    // The installed DialogWindow does not forward tag to its card; locate it through our footer.
-   card=displayConfirmOpen?document.querySelector('.widget-display-confirmation-actions')?.closest('[class*="_popup_"]'):picker?document.querySelector('[tag="widget-icon-picker"]'):body.current?.closest('[tag="site-widget-settings"]');
+   card=confirmationOpen?document.querySelector(confirmationActions)?.closest('[class*="_popup_"]'):picker?document.querySelector('[tag="widget-icon-picker"]'):body.current?.closest('[tag="site-widget-settings"]');
    if(!card)return;
-   if(displayConfirmOpen)card.setAttribute('tag',deactivating?'widget-deactivation-confirmation':'widget-activation-confirmation');
-   card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label',displayConfirmOpen?confirmationHeader:picker?'Выберите иконку':'Настройка виджета услуг');
-   const initialFocus=displayConfirmOpen?card.querySelector('.widget-display-confirmation-actions [tabindex="0"]'):picker?(card.querySelector('[role="radio"][aria-checked="true"]')||card.querySelector('[role="radio"]')):returnToControl.current||iconTrigger.current;
+   if(confirmationOpen)card.setAttribute('tag',unsavedConfirmation?'widget-unsaved-confirmation':deactivating?'widget-deactivation-confirmation':'widget-activation-confirmation');
+   card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label',unsavedConfirmation?unsavedHeader:displayConfirmOpen?confirmationHeader:picker?'Выберите иконку':'Настройка виджета услуг');
+   const initialFocus=confirmationOpen?card.querySelector(confirmationActions+' [tabindex="0"]'):picker?(card.querySelector('[role="radio"][aria-checked="true"]')||card.querySelector('[role="radio"]')):returnToControl.current||iconTrigger.current;
    initialFocus?.focus();
-   if(!displayConfirmOpen)returnToControl.current=null;
+   if(!confirmationOpen)returnToControl.current=null;
    card.addEventListener('keydown',containFocus);
   });
   return()=>{cancelAnimationFrame(frame);card?.removeEventListener('keydown',containFocus)};
- },[open,picker,displayConfirmation]);
+ },[open,picker,displayConfirmation,unsavedConfirmation]);
  const selectPosition=position=>{if(singleWidget)setDraft(value=>({...value,position}))};
  const navigatePositions=event=>{
   const step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[event.key];
@@ -118,7 +128,7 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
     </div>
    </div>
   </Tile>
-  <SidebarWindow tag="site-widget-settings" header="Настройка виджета услуг" width={600} shifted={picker} state={[open,changeOpen]} trigger={<span/>} footer={({close})=><div className="widget-settings-footer">
+  <SidebarWindow tag="site-widget-settings" header="Настройка виджета услуг" width={600} shifted={picker} state={[open,value=>value?changeOpen(true):requestClose()]} trigger={<span/>} footer={({close})=><div className="widget-settings-footer">
   <Button type="primary" text={enabled?'Сохранить и опубликовать':'Сохранить'} onClick={saveSettings}/>
   <Button text="Предпросмотр" disabled={!canPreview} disabledHint={previewDisabledHint} link={canPreview?previewLink:undefined}/>
   <Button text="Отменить" onClick={close}/>
@@ -159,6 +169,11 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
    </section>
   </div>
   {picker&&<IconPickerSidebar tag="widget-icon-picker" cancelText="Отменить" width={600} infoText={appearanceText} imageDirectory={widgetIconDirectory} pictures={widgetPictures} value={draft.icon} onApply={icon=>{setDraft(value=>({...value,icon}));setPicker(false)}} onClose={()=>setPicker(false)}/>}
+  <DialogWindow type="warning" header={unsavedHeader} title="У вас есть не сохраненные данные. Если вы уйдете, введенные данные не будут сохранены." size={displayDialogSize} trigger={<span/>} state={[unsavedConfirmation,setUnsavedConfirmation]} footer={<div className="unsaved-actions widget-unsaved-actions">
+   <Button type="primary" text="Сохранить и уйти" onClick={()=>{saveSettings();changeOpen(false)}}/>
+   <Button text="Уйти без сохранения" onClick={()=>changeOpen(false)}/>
+   <Button text="Остаться" onClick={()=>setUnsavedConfirmation(false)}/>
+  </div>}/>
   </SidebarWindow>
   <ConfirmationWindow {...(deactivating?{type:'warning',title:'Отключить виджет?'}:{})} tag={deactivating?'widget-deactivation-confirmation':'widget-activation-confirmation'} header={confirmationHeader} size={displayDialogSize} trigger={<span/>} state={[displayConfirmOpen,value=>{if(!value)closeDisplayConfirmation()}]} footer={<div className="unsaved-actions widget-display-confirmation-actions">
    <Button type="primary" text={deactivating?'Отключить':'Включить'} onClick={confirmDisplayChange}/>

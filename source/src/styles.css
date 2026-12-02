@@ -29,6 +29,7 @@ html,body,#root{min-height:100%;margin:0}html,body{overflow-y:auto}#root{overflo
 .name-field{display:flex;flex-direction:column;gap:4px;min-width:0}.form-row:has(.name-field){align-items:start}.form-row:has(.name-field)>:first-child{padding-top:8px}
 
 .unsaved-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.section-unsaved-actions{justify-content:flex-start}
 
 .picture-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .picture-option{display:flex;align-items:center;justify-content:center;min-width:0;padding:8px;border:1px solid rgb(var(--REACTOR-color-border));border-radius:8px;background:rgb(var(--REACTOR-color-background));cursor:pointer}
@@ -89,6 +90,7 @@ html,body,#root{min-height:100%;margin:0}html,body{overflow-y:auto}#root{overflo
 /* Compensate for the widget SVG's inner padding to align its visible edge with the size radios. */
 .widget-settings-body .chosen-picture{transform:translateX(-5px)}
 .widget-settings-footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.widget-unsaved-actions{justify-content:flex-start}
 .widget-position-section{display:flex;flex-direction:column;gap:16px}
 .widget-size-row{align-items:start}
 .widget-size-options{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px}
