@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Badge,Button,DialogWindow,Icon,InfoAlert,Label,ModalWindow,Radio,Row,Text,Tile} from '@reactor/reactor';
+import {Badge,Button,DialogWindow,Icon,InfoAlert,Label,Loader,ModalWindow,Radio,Row,Text,Tile} from '@reactor/reactor';
 import SidebarWindow from './GuardedSidebar';
 import IconPickerSidebar from './IconPickerSidebar';
 import {widgetPictures,widgetIconDirectory,defaultWidgetIcon} from './widgetIcons';
@@ -25,6 +25,9 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
  const confirmationHeader=deactivating?'Деактивация виджета':'Включить виджет на сайте?';
  const ConfirmationWindow=deactivating?DialogWindow:ModalWindow;
  const [enabled,setEnabled]=useState(false);
+ const [activating,setActivating]=useState(false);
+ const activationTimer=useRef(null);
+ useEffect(()=>()=>clearTimeout(activationTimer.current),[]);
  const [settings,setSettings]=useState({position:'bottom-right',icon:defaultWidgetIcon,size:'M',text:'Услуги для вашего проживания'});
  const [draft,setDraft]=useState(settings);
  const [hasSaved,setHasSaved]=useState(false);
@@ -39,8 +42,20 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
  const changeOpen=value=>{visible.current=value;if(value)setDraft(settings);else{setPicker(false);setDisplayConfirmation(null);returnToControl.current=null}setOpen(value);if(!value)requestAnimationFrame(()=>{if(!visible.current)trigger.current?.focus()})};
  const previewLink={href:singleWidget?'https://polina-ko-dis.github.io/widget-test/d-solo/':'https://polina-ko-dis.github.io/widget-test/c/',target:'_blank',rel:'noopener noreferrer'};
  const saveSettings=()=>{setSettings({...draft});setHasSaved(true);onSaved()};
- const changeEnabled=value=>{returnToControl.current=activationTrigger.current;setDisplayConfirmation(value?'activate':'deactivate')};
+ const changeEnabled=value=>{if(activating)return;returnToControl.current=activationTrigger.current;setDisplayConfirmation(value?'activate':'deactivate')};
  const closeDisplayConfirmation=()=>setDisplayConfirmation(null);
+ const confirmDisplayChange=()=>{
+  if(activationTimer.current!==null)return;
+  closeDisplayConfirmation();
+  if(deactivating){setEnabled(false);onSaved();return}
+  setActivating(true);
+  activationTimer.current=setTimeout(()=>{
+   activationTimer.current=null;
+   setEnabled(true);
+   setActivating(false);
+   onSaved();
+  },10000);
+ };
  const appearanceText='Цвет виджета будет соответствовать цвету кнопок с вашего Модуля бронирования Travelline. Отображение виджета на сайте можно проверить после сохранения настроек.';
  // The installed Reactor sidebar does not move or contain focus itself.
  useEffect(()=>{
@@ -90,15 +105,16 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
  };
  return <div className="widget-display-card" role="group" aria-label="Виджет витрины услуг">
   <Tile>
-   <div className="widget-display-actions">
+   <div className="widget-display-actions" aria-busy={activating}>
     <div className="widget-display-summary">
-     <div role="status"><Badge filled color={enabled?'success':'neutral'} text={enabled?'ВКЛЮЧЁН':'ОТКЛЮЧЁН'}/></div>
+     <div role="status"><Badge filled color={enabled?'success':'neutral'} text={enabled?'ПОДКЛЮЧЕН':'ОТКЛЮЧЁН'}/></div>
      <Text text="Виджет витрины услуг"/>
     </div>
     <div className="widget-display-controls">
-     <Button ref={activationTrigger} text={enabled?'Отключить':'Включить'} onClick={()=>changeEnabled(!enabled)}/>
-     <Button icon="eye" aria-label="Посмотреть виджет на сайте" hint="Посмотреть виджет на сайте" link={previewLink}/>
-     <Button ref={trigger} icon="settings" role="button" aria-label="Настройки виджета" hint="Настройки виджета" onClick={()=>changeOpen(true)}/>
+     {activating&&<span className="widget-activation-progress" role="status" aria-label="Включение виджета"><Loader small/></span>}
+     <Button ref={activationTrigger} text={enabled?'Отключить':'Включить'} disabled={activating} onClick={()=>changeEnabled(!enabled)}/>
+     <Button icon="eye" aria-label="Посмотреть виджет на сайте" hint="Посмотреть виджет на сайте" disabled={activating} link={activating?undefined:previewLink}/>
+     <Button ref={trigger} icon="settings" role="button" aria-label="Настройки виджета" hint="Настройки виджета" disabled={activating} onClick={()=>changeOpen(true)}/>
     </div>
    </div>
   </Tile>
@@ -145,7 +161,7 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
   {picker&&<IconPickerSidebar tag="widget-icon-picker" cancelText="Отменить" width={600} infoText={appearanceText} imageDirectory={widgetIconDirectory} pictures={widgetPictures} value={draft.icon} onApply={icon=>{setDraft(value=>({...value,icon}));setPicker(false)}} onClose={()=>setPicker(false)}/>}
   </SidebarWindow>
   <ConfirmationWindow {...(deactivating?{type:'warning',title:'Отключить виджет?'}:{})} tag={deactivating?'widget-deactivation-confirmation':'widget-activation-confirmation'} header={confirmationHeader} size={displayDialogSize} trigger={<span/>} state={[displayConfirmOpen,value=>{if(!value)closeDisplayConfirmation()}]} footer={<div className="unsaved-actions widget-display-confirmation-actions">
-   <Button type="primary" text={deactivating?'Отключить':'Включить'} onClick={()=>{setEnabled(!deactivating);onSaved();closeDisplayConfirmation()}}/>
+   <Button type="primary" text={deactivating?'Отключить':'Включить'} onClick={confirmDisplayChange}/>
    {!deactivating&&<Button text="Предпросмотр" onClick={()=>{window.open(previewLink.href,'_blank','noopener,noreferrer');closeDisplayConfirmation()}}/>}
    <Button text={deactivating?'Закрыть':'Отменить'} onClick={closeDisplayConfirmation}/>
   </div>}>
