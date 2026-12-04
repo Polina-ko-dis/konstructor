@@ -1,5 +1,5 @@
 import React, {useEffect,useState} from 'react';
-import {Button,Field,ModalWindow,SnackbarWindow,Text,Separator} from '@reactor/reactor';
+import {Button,Field,ModalWindow,Text,Separator} from '@reactor/reactor';
 
 import QRCode from 'qrcode';
 
@@ -7,9 +7,8 @@ import QRCode from 'qrcode';
 const configuredUrl=import.meta.env.VITE_STOREFRONT_URL?.trim();
 export const storefrontUrl=configuredUrl||'https://example.com/showcase';
 
-export function ShareLinkDialog({open,setOpen,url,header,description,qrTitle,qrDescription,linkLabel,qrAlt,fileName}){
+export function ShareLinkDialog({open,setOpen,onNotify,url,header,description,qrTitle,qrDescription,linkLabel,qrAlt,fileName}){
  const [status,setStatus]=useState('');
- const [copied,setCopied]=useState(false);
  const [copying,setCopying]=useState(false);
  const [qrUrl,setQrUrl]=useState('');
  const [qrPreview,setQrPreview]=useState('');
@@ -17,7 +16,7 @@ export function ShareLinkDialog({open,setOpen,url,header,description,qrTitle,qrD
  useEffect(()=>{
   if(!open)return;
   let active=true;
-  setStatus('');setCopied(false);setQrUrl('');setQrPreview('');setQrError(false);
+  setStatus('');setQrUrl('');setQrPreview('');setQrError(false);
   // Preview without the quiet zone so it lines up with the heading; the PNG keeps it.
   Promise.all([
    QRCode.toDataURL(url,{width:1024,margin:4,errorCorrectionLevel:'M'}),
@@ -38,9 +37,9 @@ export function ShareLinkDialog({open,setOpen,url,header,description,qrTitle,qrD
   setCopying(true);
   try{
    await navigator.clipboard.writeText(url);
-   setStatus('');setCopied(true);
+   setStatus('');onNotify('Ссылка скопирована');
   }catch{
-   setCopied(false);setStatus('Не удалось скопировать. Выделите ссылку и скопируйте её вручную.');
+   setStatus('Не удалось скопировать. Выделите ссылку и скопируйте её вручную.');
   }finally{setCopying(false)}
  }
  return <>
@@ -65,14 +64,13 @@ export function ShareLinkDialog({open,setOpen,url,header,description,qrTitle,qrD
     </div>
    </div>
   </ModalWindow>
-  <SnackbarWindow status="success" text="Ссылка скопирована" state={[copied,setCopied]} close={()=>setCopied(false)}/>
  </>;
 }
 
-export default function StorefrontLink(){
+export default function StorefrontLink({onNotify}){
  const [open,setOpen]=useState(false);
  return <>
   <Button text="Поделиться витриной" onClick={()=>setOpen(true)}/>
-  <ShareLinkDialog open={open} setOpen={setOpen} url={storefrontUrl} header="Поделиться витриной" description="Отправьте ссылку гостям или разместите её на сайте — по ней откроются услуги витрины" qrTitle="QR-код для печати" qrDescription="Разместите QR-код, например, на стойке регистрации, столиках или в буклетах — гости смогут открыть витрину с телефона" linkLabel="Ссылка" qrAlt="QR-код ссылки на витрину" fileName="storefront-qr.png"/>
+  <ShareLinkDialog open={open} setOpen={setOpen} onNotify={onNotify} url={storefrontUrl} header="Поделиться витриной" description="Отправьте ссылку гостям или разместите её на сайте — по ней откроются услуги витрины" qrTitle="QR-код для печати" qrDescription="Разместите QR-код, например, на стойке регистрации, столиках или в буклетах — гости смогут открыть витрину с телефона" linkLabel="Ссылка" qrAlt="QR-код ссылки на витрину" fileName="storefront-qr.png"/>
  </>;
 }

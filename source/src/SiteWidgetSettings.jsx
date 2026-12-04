@@ -15,7 +15,7 @@ const displayDialogSize=()=>({minWidth:600,maxWidth:600});
 const unsavedHeader='Изменения не сохранены!';
 const chatSettingsUrl='https://www.qatl.ru/app/AiChatExtranet/#/opportunity/AiChatManagement/';
 
-export default function SiteWidgetSettings({onSaved,variant='single'}){
+export default function SiteWidgetSettings({onSaved,onNotify,variant='single'}){
  const singleWidget=variant==='single';
  const positions=positionOptions;
  const [open,setOpen]=useState(false);
@@ -28,6 +28,7 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
  const ConfirmationWindow=deactivating?DialogWindow:ModalWindow;
  const [enabled,setEnabled]=useState(false);
  const [activating,setActivating]=useState(false);
+ const activationAttempted=useRef(false);
  const activationTimer=useRef(null);
  useEffect(()=>()=>clearTimeout(activationTimer.current),[]);
  const [settings,setSettings]=useState({position:'bottom-right',icon:defaultWidgetIcon,size:'M',text:'Услуги для вашего проживания'});
@@ -56,12 +57,15 @@ export default function SiteWidgetSettings({onSaved,variant='single'}){
   if(activationTimer.current!==null)return;
   closeDisplayConfirmation();
   if(deactivating){setEnabled(false);onSaved();return}
+  const firstAttempt=!activationAttempted.current;
+  activationAttempted.current=true;
   setActivating(true);
   activationTimer.current=setTimeout(()=>{
    activationTimer.current=null;
-   setEnabled(true);
    setActivating(false);
-   onSaved();
+   if(firstAttempt){onNotify('Не удалось включить виджет на сайте. Попробуйте ещё раз','danger',{persistent:true});return}
+   setEnabled(true);
+   onNotify('Виджет включён на сайте');
   },10000);
  };
  const appearanceText='Цвет виджета будет соответствовать цвету кнопок с вашего Модуля бронирования Travelline. Отображение виджета на сайте можно проверить после сохранения настроек.';

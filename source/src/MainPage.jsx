@@ -39,8 +39,8 @@ export default function MainPage({noServices=false,loadError=false,showWidget=fa
  const title=(text,subtitle,actions)=><TileHeader text={text} subtitle={<Text text={subtitle} typography="promo-paragraph"/>} actions={actions}/>;
  return <>
   <main className="page">
-   <PageTop title="Настройки показа" subtitle={<div className="page-description"><Text text="Задайте структуру и наполнение витрины, чтобы помочь гостям найти нужную услугу" typography="subtitle"/><div className="page-secondary-actions"><StorefrontLink/></div></div>}/>
-   {showWidget&&<SiteWidgetSettings key={widgetVariant} variant={widgetVariant} onSaved={()=>onNotify('Настройки виджета сохранены')}/>}
+   <PageTop title="Настройки показа" subtitle={<div className="page-description"><Text text="Задайте структуру и наполнение витрины, чтобы помочь гостям найти нужную услугу" typography="subtitle"/><div className="page-secondary-actions"><StorefrontLink onNotify={onNotify}/></div></div>}/>
+   {showWidget&&<SiteWidgetSettings key={widgetVariant} variant={widgetVariant} onSaved={()=>onNotify('Настройки виджета сохранены')} onNotify={onNotify}/>}
    <div className="main-tile sections-tile" ref={sectionsOrderRef}><Tile header={title('Разделы','Кнопки навигации для быстрого перехода к предложениям на витрине',sections.length>0&&<Button icon="add" text="Создать раздел" disabled={Boolean(createDisabledHint)} disabledHint={createDisabledHint} onClick={()=>onEdit()}/>)}>
     <>{sections.length===1&&<div className="sections-warning" role="status"><WarningAlert
       text="Создайте не меньше 2 разделов, чтобы навигация появилась на витрине"
@@ -60,7 +60,7 @@ export default function MainPage({noServices=false,loadError=false,showWidget=fa
    </Tile></div>
   </main>
   <WarningDialogWindow header="Удалить раздел?" state={[deleting!==null,v=>{if(!v)setDeleting(null)}]} actions={{primary:{text:'Удалить',onClick:()=>{setSections(prev=>prev.filter(s=>s!==deleting));setDeleting(null);onSaved()}},cancel:{text:'Отмена'}}}><Text text={'Раздел «'+(deleting?.name??'')+'» удалится, но все привязанные к нему услуги останутся видны гостям'}/></WarningDialogWindow>
-  {sharing&&<ShareLinkDialog open setOpen={v=>{if(!v)setSharing(null)}} url={storefrontUrl+'?section='+encodeURIComponent(sharing.name)} header="Поделиться разделом" description="Отправьте ссылку гостям или разместите её на сайте — по ней откроются услуги раздела" qrTitle="QR-код для печати" qrDescription="Разместите QR-код, например, на стойке регистрации, столиках или в буклетах — гости смогут открыть раздел с телефона" linkLabel="Ссылка" qrAlt="QR-код ссылки на раздел" fileName="section-qr.png"/>}
+  {sharing&&<ShareLinkDialog open setOpen={v=>{if(!v)setSharing(null)}} onNotify={onNotify} url={storefrontUrl+'?section='+encodeURIComponent(sharing.name)} header="Поделиться разделом" description="Отправьте ссылку гостям или разместите её на сайте — по ней откроются услуги раздела" qrTitle="QR-код для печати" qrDescription="Разместите QR-код, например, на стойке регистрации, столиках или в буклетах — гости смогут открыть раздел с телефона" linkLabel="Ссылка" qrAlt="QR-код ссылки на раздел" fileName="section-qr.png"/>}
   {adding&&<AddToSectionDialog key={adding.id} service={adding} sections={sections} onClose={()=>setAdding(null)} onConfirm={targets=>addToSections(adding,targets)}/>}
   {details&&<ServiceDetails key={details.id} service={details} onClose={()=>setDetails(null)} onSave={updated=>{setFeed(prev=>prev.map(s=>s.id===updated.id?updated:s));setDetails(updated);onSaved()}}/>}
  </>;
